@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sınıf Ortak Alanı | Sanal USB & Proje Değerlendirme</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <!-- EmailJS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+</head>
+<body>
+  <!-- Giriş Ekranı -->
+  <div id="auth-screen" class="auth-container">
+    <div class="auth-card">
+      <div class="logo-badge">Kampüs Ortak Alan</div>
+      <h1>Sanal USB & Proje Vitrini</h1>
+      <p>Bölüm ve sınıfına özel geçici dosya paylaşım alanı ve canlı proje değerlendirme platformu.</p>
+      <button id="btn-google-login" class="btn-primary btn-google">
+        <span>G</span> Google Hesabı ile Giriş Yap
+      </button>
+    </div>
+  </div>
+
+  <!-- Ana Uygulama Ekranı -->
+  <div id="app-screen" class="hidden">
+    <header class="navbar">
+      <div class="nav-left">
+        <span class="brand">SınıfAlanı</span>
+        <span id="user-badge" class="badge-pill">Yükleniyor...</span>
+      </div>
+      <div class="nav-right">
+        <select id="filter-scope" class="scope-select" title="Görünüm Filtresi">
+          <option value="class">Sadece Kendi Sınıfım</option>
+          <option value="all">Tüm Bölümler</option>
+        </select>
+
+        <!-- Bildirim Çanı -->
+        <div class="notif-wrapper">
+          <button id="notif-btn" class="icon-btn" title="Bildirimler">
+            🔔 <span id="notif-count" class="notif-dot hidden">0</span>
+          </button>
+          <div id="notif-dropdown" class="notif-dropdown hidden">
+            <div class="notif-header">Son Paylaşımlar</div>
+            <div id="notif-list" class="notif-list">Yeni bildirim yok.</div>
+          </div>
+        </div>
+
+        <button id="btn-edit-profile" class="btn-outline">Profilim</button>
+        <button id="btn-logout" class="btn-ghost">Çıkış</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Sekmeler -->
+      <div class="tabs">
+        <button id="tab-usb" class="tab-btn active">⚡ Sanal USB (Geçici Pano)</button>
+        <button id="tab-sites" class="tab-btn">🏆 Yapılan Siteler & Puanlama</button>
+      </div>
+
+      <!-- 1. SEKME: SANAL USB -->
+      <section id="section-usb" class="tab-content">
+        <form id="usb-form" class="card form-card">
+          <h3>Yeni Geçici Paylaşım Bırak</h3>
+          <div class="form-grid">
+            <input type="text" id="usb-title" placeholder="Başlık (Örn: Ders Notu / Tahta Fotoğrafı)" required />
+            <select id="usb-duration">
+              <option value="30">30 Dakika Sonra Silinsin</option>
+              <option value="120" selected>2 Saat Sonra Silinsin</option>
+              <option value="1440">24 Saat Sonra Silinsin</option>
+              <option value="0">Süresiz (Sadece Hoca Sabitlemesi)</option>
+            </select>
+          </div>
+          <textarea id="usb-content" rows="2" placeholder="Paylaşılacak metin, duyuru veya açıklama..."></textarea>
+          <div class="form-grid">
+            <input type="url" id="usb-link" placeholder="Belge / Drive Linki (İsteğe bağlı)" />
+            <label class="file-label">
+              📷 Fotoğraf Ekle (Otomatik Sıkıştırılır)
+              <input type="file" id="usb-image" accept="image/*" />
+            </label>
+          </div>
+          <div class="form-footer">
+            <div class="checkbox-group">
+              <label id="usb-pin-wrapper" class="checkbox-item hidden">
+                <input type="checkbox" id="usb-pin" /> 📌 En üste sabitle (Hoca)
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" id="usb-send-mail" /> ✉️ Sınıfa mail bildirimi gönder
+              </label>
+            </div>
+            <button type="submit" class="btn-primary">Sanal USB'ye Yükle</button>
+          </div>
+        </form>
+
+        <div id="usb-list" class="cards-grid"></div>
+      </section>
+
+      <!-- 2. SEKME: SİTE PUANLAMA -->
+      <section id="section-sites" class="tab-content hidden">
+        <form id="site-form" class="card form-card">
+          <h3>Proje Siteni Vitrine Ekle</h3>
+          <div class="form-grid">
+            <input type="text" id="site-title" placeholder="Site / Proje Adı" required />
+            <input type="text" id="site-url" placeholder="GitHub Pages Linki (örn: adin.github.io/proje)" required />
+          </div>
+          <textarea id="site-desc" rows="2" placeholder="Sitenin amacını ve öne çıkan özelliklerini kısaca anlat..." required></textarea>
+          <div class="form-footer">
+            <label class="checkbox-item">
+              <input type="checkbox" id="site-send-mail" /> ✉️ Sınıfa yeni site maili gönder
+            </label>
+            <button type="submit" class="btn-primary">Siteyi Yayınla</button>
+          </div>
+        </form>
+
+        <div id="sites-list" class="cards-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Profil & Bölüm Kayıt Modalı -->
+  <div id="profile-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2>Profil & Sınıf Bilgilerin</h2>
+      <p class="muted">Sınıfın her Eylül ayında başlangıç yılına göre otomatik bir üst sınıfa güncellenir.</p>
+      <form id="profile-form">
+        <label>Ad Soyad</label>
+        <input type="text" id="prof-name" required />
+
+        <label>Bölüm</label>
+        <select id="prof-dept" required>
+          <option value="Sosyal Hizmet">Sosyal Hizmet</option>
+          <option value="Psikoloji">Psikoloji</option>
+          <option value="Sosyoloji">Sosyoloji</option>
+          <option value="Bilgisayar Mühendisliği">Bilgisayar Mühendisliği</option>
+          <option value="Diğer">Diğer</option>
+        </select>
+
+        <label>Bölüme Başlangıç Yılın</label>
+        <select id="prof-year" required>
+          <option value="2026">2026 Girişli</option>
+          <option value="2025" selected>2025 Girişli</option>
+          <option value="2024">2024 Girişli</option>
+          <option value="2023">2023 Girişli</option>
+        </select>
+        <div id="prof-grade-preview" class="grade-preview">Hesaplanan Sınıf: 2. Sınıf</div>
+
+        <label>Rol</label>
+        <select id="prof-role">
+          <option value="student">Öğrenci</option>
+          <option value="instructor">Akademisyen / Hoca</option>
+        </select>
+
+        <div id="prof-code-wrapper" class="hidden">
+          <label>Hoca Doğrulama Kodu (Demo için: HOCA2026)</label>
+          <input type="text" id="prof-code" placeholder="Doğrulama kodunu girin" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-close-profile" class="btn-ghost">İptal</button>
+          <button type="submit" class="btn-primary">Bilgileri Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Puanlama Modalı -->
+  <div id="rating-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="rate-site-name">Siteyi Puanla</h2>
+      <form id="rating-form">
+        <input type="hidden" id="rate-site-id" />
+        <label>Tasarım & Arayüz: <strong id="rate-design-val">5</strong> / 5</label>
+        <input type="range" id="rate-design" min="1" max="5" value="5" />
+
+        <label>İşlevsellik & Fikir: <strong id="rate-func-val">5</strong> / 5</label>
+        <input type="range" id="rate-func" min="1" max="5" value="5" />
+
+        <div class="modal-actions">
+          <button type="button" id="btn-close-rating" class="btn-ghost">Vazgeç</button>
+          <button type="submit" class="btn-primary">Puanı Gönder</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
