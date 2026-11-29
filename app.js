@@ -42,6 +42,7 @@ const ICONS = {
 let currentUser = null;
 let userProfile = null;
 let activeView = "pano";
+let isRegisterMode = false;
 let allPanoItems = [];
 let allSites = [];
 let availableClassPool = [...DEFAULT_CLASSES];
@@ -58,6 +59,19 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.remove("hidden");
   setTimeout(() => el.classList.add("hidden"), 3500);
+}
+
+function formatAuthError(code, fallback) {
+  const map = {
+    "auth/email-already-in-use": "Bu e-posta adresi zaten kayıtlı. Giriş Yap sekmesini kullanın.",
+    "auth/invalid-credential": "E-posta adresi veya şifre hatalı.",
+    "auth/wrong-password": "Şifre hatalı.",
+    "auth/user-not-found": "Bu e-posta ile kayıtlı hesap bulunamadı. Kayıt Ol sekmesini seçin.",
+    "auth/weak-password": "Şifre en az 6 karakter olmalıdır.",
+    "auth/invalid-email": "Geçerli bir e-posta adresi girin.",
+    "auth/operation-not-allowed": "Firebase panelinden E-posta/Şifre girişini etkinleştirin."
+  };
+  return map[code] || ("İşlem tamamlanamadı: " + fallback);
 }
 
 function escapeHtml(str = "") {
@@ -100,10 +114,62 @@ function isVisibleForStudent(itemClasses, myClass) {
   return itemClasses.some(c => c === myClass || isGeneralTarget(c));
 }
 
-// Giriş & Çıkış
+// Google ile Giriş
 document.getElementById("btn-google-login").addEventListener("click", () => {
   const provider = new firebase.auth.GoogleAuthProvider();
   auth.signInWithPopup(provider).catch(err => showToast("Giriş yapılamadı: " + err.message));
+});
+
+// E-posta (Outlook / Okul / Genel) Giriş & Kayıt Sekmeleri
+const tabLogin = document.getElementById("tab-auth-login");
+const tabRegister = document.getElementById("tab-auth-register");
+const btnEmailSubmit = document.getElementById("btn-email-submit");
+const btnForgot = document.getElementById("btn-forgot-password");
+
+tabLogin.addEventListener("click", () => {
+  isRegisterMode = false;
+  tabLogin.classList.add("active");
+  tabRegister.classList.remove("active");
+  btnEmailSubmit.textContent = "E-posta ile Giriş Yap";
+  btnForgot.classList.remove("hidden");
+});
+
+tabRegister.addEventListener("click", () => {
+  isRegisterMode = true;
+  tabRegister.classList.add("active");
+  tabLogin.classList.remove("active");
+  btnEmailSubmit.textContent = "E-posta ile Hesap Oluştur";
+  btnForgot.classList.add("hidden");
+});
+
+document.getElementById("email-auth-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = document.getElementById("auth-email").value.trim();
+  const password = document.getElementById("auth-password").value;
+
+  try {
+    if (isRegisterMode) {
+      await auth.createUserWithEmailAndPassword(email, password);
+    } else {
+      await auth.signInWithEmailAndPassword(email, password);
+    }
+  } catch (err) {
+    showToast(formatAuthError(err.code, err.message));
+  }
+});
+
+btnForgot.addEventListener("click", async () => {
+  const email = document.getElementById("auth-email").value.trim();
+  if (!email) {
+    showToast("Şifre sıfırlama bağlantısı için önce e-posta adresinizi yazın.");
+    return;
+  }
+  try {
+    await auth.sendPasswordResetEmail(email);
+    showToast("Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.");
+  } catch (err) {
+    showToast(formatAuthError(err.code, err.message));
+  }
 });
 
 document.getElementById("btn-logout").addEventListener("click", () => auth.signOut());
@@ -175,13 +241,14 @@ document.getElementById("onboarding-form").addEventListener("submit", async (e) 
     }
   }
 
+  const fullName = document.getElementById("ob-name").value.trim();
   const dept = document.getElementById("ob-dept").value;
   const startYear = Number(document.getElementById("ob-year").value);
   const studentLabel = `${dept} ${calculateGrade(startYear)}`;
 
   const profile = {
     uid: currentUser.uid,
-    name: document.getElementById("ob-name").value.trim(),
+    name: fullName,
     email: currentUser.email,
     department: role === "instructor" ? "Akademisyen" : dept,
     startYear,
@@ -191,6 +258,9 @@ document.getElementById("onboarding-form").addEventListener("submit", async (e) 
   };
 
   await db.collection("users").doc(currentUser.uid).set(profile);
+  if (!currentUser.displayName && fullName) {
+    currentUser.updateProfile({ displayName: fullName }).catch(() => {});
+  }
   userProfile = profile;
   document.getElementById("onboarding-modal").classList.add("hidden");
   syncUIWithProfile();
