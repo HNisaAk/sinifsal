@@ -35,12 +35,13 @@ const ICONS = {
   qr: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>`,
   download: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`,
   link: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>`,
-  file: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>`,
-  star: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
+  file: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+  star: `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
 };
 
 let currentUser = null;
 let userProfile = null;
+let activeView = "pano";
 let allPanoItems = [];
 let allSites = [];
 let availableClassPool = [...DEFAULT_CLASSES];
@@ -56,7 +57,7 @@ function showToast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;
   el.classList.remove("hidden");
-  setTimeout(() => el.classList.add("hidden"), 3600);
+  setTimeout(() => el.classList.add("hidden"), 3500);
 }
 
 function escapeHtml(str = "") {
@@ -207,7 +208,6 @@ function syncUIWithProfile() {
   document.getElementById("sidebar-user-name").textContent = userProfile.name;
   document.getElementById("sidebar-user-role").textContent = isInst ? "Akademisyen" : myStudentClass;
 
-  // Pano & Meydan Rol Görünürlükleri
   document.getElementById("pano-pin-wrapper").classList.toggle("hidden", !isInst);
   document.getElementById("pano-target-wrapper").classList.toggle("hidden", !isInst);
   document.getElementById("pano-student-target-info").classList.toggle("hidden", isInst);
@@ -276,17 +276,36 @@ function renderMeydanClassSelect() {
   sel.innerHTML = availableClassPool.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
 }
 
+// Üst "Yeni Paylaşım / Proje Ekle" Form Aç-Kapat Kontrolü
+const btnToggleCreate = document.getElementById("btn-toggle-create");
+btnToggleCreate.addEventListener("click", () => {
+  if (activeView === "pano") {
+    document.getElementById("pano-form").classList.toggle("hidden");
+  } else if (activeView === "meydan") {
+    document.getElementById("meydan-form").classList.toggle("hidden");
+  }
+});
+
+document.getElementById("btn-close-pano-form").addEventListener("click", () => {
+  document.getElementById("pano-form").classList.add("hidden");
+});
+
+document.getElementById("btn-close-meydan-form").addEventListener("click", () => {
+  document.getElementById("meydan-form").classList.add("hidden");
+});
+
 // Sol Menü Navigasyonu
 const VIEW_META = {
-  pano: { title: "Pano", subtitle: "Ders notları, süreli paylaşımlar ve hızlı QR belgeleri" },
-  meydan: { title: "Meydan", subtitle: "Öğrenci projeleri vitrini, puanlama ve geri bildirim alanı" },
-  notifications: { title: "Bildirimler", subtitle: "Bölüm ve sınıfındaki son paylaşımlar ve projeler" },
-  account: { title: "Hesap & Ayarlar", subtitle: "Profil bilgilerin ve bölüm/sınıf tercihlerin" }
+  pano: { title: "Pano", subtitle: "Ders notları, süreli paylaşımlar ve hızlı QR belgeleri", cta: "Yeni Paylaşım" },
+  meydan: { title: "Meydan", subtitle: "Öğrenci projeleri vitrini, puanlama ve geri bildirim alanı", cta: "Proje Ekle" },
+  notifications: { title: "Bildirimler", subtitle: "Bölüm ve sınıfındaki son paylaşımlar ve projeler", cta: null },
+  account: { title: "Hesap & Ayarlar", subtitle: "Profil bilgilerin ve bölüm/sınıf tercihlerin", cta: null }
 };
 
 document.querySelectorAll(".nav-item").forEach(btn => {
   btn.addEventListener("click", async () => {
     const view = btn.dataset.view;
+    activeView = view;
     document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
 
@@ -295,6 +314,13 @@ document.querySelectorAll(".nav-item").forEach(btn => {
 
     document.getElementById("page-title").textContent = VIEW_META[view].title;
     document.getElementById("page-subtitle").textContent = VIEW_META[view].subtitle;
+
+    if (VIEW_META[view].cta) {
+      btnToggleCreate.classList.remove("hidden");
+      document.getElementById("btn-toggle-create-label").textContent = VIEW_META[view].cta;
+    } else {
+      btnToggleCreate.classList.add("hidden");
+    }
 
     if (view === "notifications" && userProfile) {
       const now = Date.now();
@@ -425,7 +451,7 @@ document.getElementById("pano-file").addEventListener("change", (e) => {
   const file = e.target.files[0];
   document.getElementById("pano-file-label").textContent = file
     ? `${file.name} (${Math.ceil(file.size / 1024)} KB)`
-    : "PDF, Word, PowerPoint, Excel veya Görsel Seç";
+    : "PDF, Word, PowerPoint veya Görsel Seç";
 });
 
 function readUploadedFile(file) {
@@ -540,7 +566,8 @@ document.getElementById("pano-form").addEventListener("submit", async (e) => {
   });
 
   e.target.reset();
-  document.getElementById("pano-file-label").textContent = "PDF, Word, PowerPoint, Excel veya Görsel Seç";
+  document.getElementById("pano-file-label").textContent = "PDF, Word, PowerPoint veya Görsel Seç";
+  document.getElementById("pano-form").classList.add("hidden");
   showToast("Paylaşım panoya eklendi.");
   if (sendMail) sendClassNotificationEmails(title, "Pano", targetClasses);
 });
@@ -557,7 +584,7 @@ function renderFilterChips(containerId, activeFilter, onSelect) {
         ...availableClassPool.map(c => ({ key: c, label: c }))
       ]
     : [
-        { key: "ALL", label: "Tümü (Sınıfım ve Genel)" },
+        { key: "ALL", label: "Tümü" },
         { key: "MY_CLASS", label: myClass },
         { key: "GENERAL", label: GENERAL_SCOPE }
       ];
@@ -611,7 +638,7 @@ function renderPano() {
   items.sort((a, b) => (b.isPinned - a.isPinned) || (b.createdAt - a.createdAt));
 
   if (!items.length) {
-    container.innerHTML = `<p class="hint-text">Bu görünümde henüz aktif bir pano paylaşımı bulunmuyor.</p>`;
+    container.innerHTML = `<p class="hint-text">Bu görünümde henüz aktif bir pano paylaşımı bulunmuyor. Sağ üstteki "Yeni Paylaşım" butonundan ekleyebilirsin.</p>`;
     return;
   }
 
@@ -737,7 +764,7 @@ document.getElementById("btn-close-preview").addEventListener("click", () => {
   window.history.replaceState({}, document.title, window.location.pathname);
 });
 
-// 2. MEYDAN (PROJE VİTRİNİ & DEĞERLENDİRME)
+// 2. MEYDAN
 document.getElementById("meydan-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const isInst = userProfile.role === "instructor";
@@ -762,6 +789,7 @@ document.getElementById("meydan-form").addEventListener("submit", async (e) => {
   });
 
   e.target.reset();
+  document.getElementById("meydan-form").classList.add("hidden");
   showToast("Projen Meydan'da yayınlandı.");
   if (sendMail) sendClassNotificationEmails(title, "Meydan", [targetClass]);
 });
@@ -801,7 +829,7 @@ function renderSites() {
   list.sort((a, b) => Number(getAverageScore(b.ratings).avg) - Number(getAverageScore(a.ratings).avg));
 
   if (!list.length) {
-    container.innerHTML = `<p class="hint-text">Bu görünümde henüz yayınlanmış bir proje bulunmuyor.</p>`;
+    container.innerHTML = `<p class="hint-text">Bu görünümde henüz yayınlanmış bir proje bulunmuyor. Sağ üstteki "Proje Ekle" butonundan ekleyebilirsin.</p>`;
     return;
   }
 
