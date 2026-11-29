@@ -1,166 +1,386 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" translate="no">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sınıf Ortak Alanı | Sanal USB & Proje Değerlendirme</title>
+  <title>Sınıfsal | Ortak Sınıf Panosu ve Meydan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <!-- EmailJS SDK -->
+  <!-- EmailJS & QRCode SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
+
   <!-- Giriş Ekranı -->
-  <div id="auth-screen" class="auth-container">
-    <div class="auth-card">
-      <div class="logo-badge">Kampüs Ortak Alan</div>
-      <h1>Sanal USB & Proje Vitrini</h1>
-      <p>Bölüm ve sınıfına özel geçici dosya paylaşım alanı ve canlı proje değerlendirme platformu.</p>
-      <button id="btn-google-login" class="btn-primary btn-google">
-        <span>G</span> Google Hesabı ile Giriş Yap
+  <div id="auth-screen" class="auth-layout">
+    <div class="auth-box">
+      <div class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <span>Sınıfsal</span>
+      </div>
+      <h1>Ders içi belge paylaşımı ve proje meydanı</h1>
+      <p>Karmaşık mesaj grupları yerine bölüm ve sınıfına özel düzenli pano, anında QR erişimi ve proje değerlendirme alanı.</p>
+      <button id="btn-google-login" class="btn btn-primary btn-lg btn-block">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>
+        Google Hesabı ile Devam Et
       </button>
     </div>
   </div>
 
-  <!-- Ana Uygulama Ekranı -->
-  <div id="app-screen" class="hidden">
-    <header class="navbar">
-      <div class="nav-left">
-        <span class="brand">SınıfAlanı</span>
-        <span id="user-badge" class="badge-pill">Yükleniyor...</span>
-      </div>
-      <div class="nav-right">
-        <select id="filter-scope" class="scope-select" title="Görünüm Filtresi">
-          <option value="class">Sadece Kendi Sınıfım</option>
-          <option value="all">Tüm Bölümler</option>
-        </select>
-
-        <!-- Bildirim Çanı -->
-        <div class="notif-wrapper">
-          <button id="notif-btn" class="icon-btn" title="Bildirimler">
-            🔔 <span id="notif-count" class="notif-dot hidden">0</span>
-          </button>
-          <div id="notif-dropdown" class="notif-dropdown hidden">
-            <div class="notif-header">Son Paylaşımlar</div>
-            <div id="notif-list" class="notif-list">Yeni bildirim yok.</div>
+  <!-- Ana Uygulama İskeleti -->
+  <div id="app-screen" class="app-shell hidden">
+    <!-- Sol Menü -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          </div>
+          <div>
+            <span class="brand-name">Sınıfsal</span>
+            <span class="brand-sub">Akademik Ortak Alan</span>
           </div>
         </div>
 
-        <button id="btn-edit-profile" class="btn-outline">Profilim</button>
-        <button id="btn-logout" class="btn-ghost">Çıkış</button>
-      </div>
-    </header>
+        <nav class="sidebar-nav">
+          <button id="nav-pano" class="nav-item active" data-view="pano">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+            <span>Pano</span>
+          </button>
 
-    <main class="container">
-      <!-- Sekmeler -->
-      <div class="tabs">
-        <button id="tab-usb" class="tab-btn active">⚡ Sanal USB (Geçici Pano)</button>
-        <button id="tab-sites" class="tab-btn">🏆 Yapılan Siteler & Puanlama</button>
+          <button id="nav-meydan" class="nav-item" data-view="meydan">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>Meydan</span>
+          </button>
+
+          <button id="nav-notifications" class="nav-item" data-view="notifications">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span>Bildirimler</span>
+            <span id="nav-notif-badge" class="nav-badge hidden">0</span>
+          </button>
+
+          <button id="nav-account" class="nav-item" data-view="account">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Hesap & Ayarlar</span>
+          </button>
+        </nav>
       </div>
 
-      <!-- 1. SEKME: SANAL USB -->
-      <section id="section-usb" class="tab-content">
-        <form id="usb-form" class="card form-card">
-          <h3>Yeni Geçici Paylaşım Bırak</h3>
-          <div class="form-grid">
-            <input type="text" id="usb-title" placeholder="Başlık (Örn: Ders Notu / Tahta Fotoğrafı)" required />
-            <select id="usb-duration">
-              <option value="30">30 Dakika Sonra Silinsin</option>
-              <option value="120" selected>2 Saat Sonra Silinsin</option>
-              <option value="1440">24 Saat Sonra Silinsin</option>
-              <option value="0">Süresiz (Sadece Hoca Sabitlemesi)</option>
-            </select>
+      <div class="sidebar-footer">
+        <div class="user-card-mini">
+          <div class="user-avatar" id="sidebar-avatar">S</div>
+          <div class="user-meta">
+            <div id="sidebar-user-name" class="user-name">Kullanıcı</div>
+            <div id="sidebar-user-role" class="user-role">Öğrenci</div>
           </div>
-          <textarea id="usb-content" rows="2" placeholder="Paylaşılacak metin, duyuru veya açıklama..."></textarea>
-          <div class="form-grid">
-            <input type="url" id="usb-link" placeholder="Belge / Drive Linki (İsteğe bağlı)" />
-            <label class="file-label">
-              📷 Fotoğraf Ekle (Otomatik Sıkıştırılır)
-              <input type="file" id="usb-image" accept="image/*" />
-            </label>
+        </div>
+        <button id="btn-logout" class="btn btn-ghost btn-sm btn-block">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          <span>Çıkış Yap</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Sağ İçerik Alanı -->
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Pano</h1>
+          <p id="page-subtitle" class="subtitle">Ders notları, süreli paylaşımlar ve hızlı QR belgeleri</p>
+        </div>
+        <div id="active-classes-summary" class="header-chips"></div>
+      </header>
+
+      <!-- 1. GÖRÜNÜM: PANO (ANA SAYFA) -->
+      <section id="view-pano" class="view-section">
+        <form id="pano-form" class="panel form-panel">
+          <div class="panel-header">
+            <h2>Panoya Yeni İçerik Ekle</h2>
+            <span class="hint-text">PDF, Word, PowerPoint, görsel veya bağlantı paylaş</span>
           </div>
-          <div class="form-footer">
-            <div class="checkbox-group">
-              <label id="usb-pin-wrapper" class="checkbox-item hidden">
-                <input type="checkbox" id="usb-pin" /> 📌 En üste sabitle (Hoca)
-              </label>
-              <label class="checkbox-item">
-                <input type="checkbox" id="usb-send-mail" /> ✉️ Sınıfa mail bildirimi gönder
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="pano-title">Başlık</label>
+              <input type="text" id="pano-title" placeholder="Örn: Hafta 6 Sunumu veya Ders Notu" required />
+            </div>
+            <div class="field">
+              <label for="pano-duration">Görünürlük Süresi</label>
+              <select id="pano-duration">
+                <option value="30">30 Dakika Sonra Kaldırılsın</option>
+                <option value="120" selected>2 Saat Sonra Kaldırılsın</option>
+                <option value="1440">24 Saat Sonra Kaldırılsın</option>
+                <option value="0">Süresiz Kalsın</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="pano-content">Açıklama veya Not</label>
+            <textarea id="pano-content" rows="2" placeholder="Paylaşıma dair kısa açıklama veya duyuru metni..."></textarea>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="pano-link">Harici Bağlantı (Drive, Canlı Link vb.)</label>
+              <input type="url" id="pano-link" placeholder="https://..." />
+            </div>
+            <div class="field">
+              <label>Doğrudan Belge veya Görsel Yükle (Maks. 700 KB)</label>
+              <label class="upload-box" for="pano-file">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                <span id="pano-file-label">PDF, Word, PowerPoint, Excel veya Görsel Seç</span>
+                <input type="file" id="pano-file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,image/*" />
               </label>
             </div>
-            <button type="submit" class="btn-primary">Sanal USB'ye Yükle</button>
+          </div>
+
+          <!-- Öğrenci için sabit hedef bilgisi -->
+          <div id="pano-student-target-info" class="field hidden">
+            <label>Paylaşım Hedefi</label>
+            <div id="pano-student-target-badge"></div>
+          </div>
+
+          <!-- Akademisyen için çoklu bölüm / sınıf / genel seçimi -->
+          <div id="pano-target-wrapper" class="field hidden">
+            <label>Hedef Bölüm ve Sınıflar (Birden fazla seçebilir veya yeni ekleyebilirsin)</label>
+            <div id="pano-target-classes" class="chip-selector"></div>
+            <div class="inline-add">
+              <input type="text" id="pano-new-dept" placeholder="Bölüm (Örn: Psikoloji)" />
+              <select id="pano-new-grade">
+                <option value="1. Sınıf">1. Sınıf</option>
+                <option value="2. Sınıf">2. Sınıf</option>
+                <option value="3. Sınıf">3. Sınıf</option>
+                <option value="4. Sınıf">4. Sınıf</option>
+                <option value="Tüm Sınıflar">Tüm Sınıflar</option>
+              </select>
+              <button type="button" id="btn-pano-add-class" class="btn btn-secondary btn-sm">Ekle</button>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <div class="checks">
+              <label id="pano-pin-wrapper" class="check-label hidden">
+                <input type="checkbox" id="pano-pin" />
+                <span>En üste sabitle (Akademisyen)</span>
+              </label>
+              <label class="check-label">
+                <input type="checkbox" id="pano-send-mail" />
+                <span>Hedef kitleye e-posta bildirimi gönder</span>
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary">Panoda Yayınla</button>
           </div>
         </form>
 
-        <div id="usb-list" class="cards-grid"></div>
+        <!-- Sınıf Filtre Şeridi -->
+        <div class="filter-bar">
+          <span class="filter-label">Görünüm Filtresi:</span>
+          <div id="pano-filter-chips" class="filter-chips"></div>
+        </div>
+
+        <div id="pano-list" class="cards-grid"></div>
       </section>
 
-      <!-- 2. SEKME: SİTE PUANLAMA -->
-      <section id="section-sites" class="tab-content hidden">
-        <form id="site-form" class="card form-card">
-          <h3>Proje Siteni Vitrine Ekle</h3>
-          <div class="form-grid">
-            <input type="text" id="site-title" placeholder="Site / Proje Adı" required />
-            <input type="text" id="site-url" placeholder="GitHub Pages Linki (örn: adin.github.io/proje)" required />
+      <!-- 2. GÖRÜNÜM: MEYDAN (PROJE VİTRİNİ & DEĞERLENDİRME) -->
+      <section id="view-meydan" class="view-section hidden">
+        <form id="meydan-form" class="panel form-panel">
+          <div class="panel-header">
+            <h2>Meydana Proje Ekle</h2>
+            <span class="hint-text">Geliştirdiğin web sitesini arkadaşlarının incelemesine ve puanlamasına aç</span>
           </div>
-          <textarea id="site-desc" rows="2" placeholder="Sitenin amacını ve öne çıkan özelliklerini kısaca anlat..." required></textarea>
-          <div class="form-footer">
-            <label class="checkbox-item">
-              <input type="checkbox" id="site-send-mail" /> ✉️ Sınıfa yeni site maili gönder
+
+          <div class="grid-3" id="meydan-form-grid">
+            <div class="field">
+              <label for="site-title">Proje / Site Adı</label>
+              <input type="text" id="site-title" placeholder="Örn: Satır Arası" required />
+            </div>
+            <div class="field">
+              <label for="site-url">Canlı Bağlantı (GitHub Pages vb.)</label>
+              <input type="text" id="site-url" placeholder="hnisaak.github.io/proje" required />
+            </div>
+            <div class="field" id="site-class-field">
+              <label for="site-class">İlgili Bölüm / Sınıf</label>
+              <select id="site-class"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="site-desc">Proje Açıklaması</label>
+            <textarea id="site-desc" rows="2" placeholder="Sitenin amacını ve öne çıkan özelliklerini kısaca anlat..." required></textarea>
+          </div>
+
+          <div class="form-actions">
+            <label class="check-label">
+              <input type="checkbox" id="site-send-mail" />
+              <span>Sınıfa yeni proje e-postası gönder</span>
             </label>
-            <button type="submit" class="btn-primary">Siteyi Yayınla</button>
+            <button type="submit" class="btn btn-primary">Meydanda Yayınla</button>
           </div>
         </form>
 
+        <div class="filter-bar">
+          <span class="filter-label">Görünüm Filtresi:</span>
+          <div id="meydan-filter-chips" class="filter-chips"></div>
+        </div>
+
         <div id="sites-list" class="cards-grid"></div>
+      </section>
+
+      <!-- 3. GÖRÜNÜM: BİLDİRİMLER -->
+      <section id="view-notifications" class="view-section hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Son Hareketler ve Bildirimler</h2>
+            <button id="btn-mark-read" class="btn btn-secondary btn-sm">Tümünü Okundu İşaretle</button>
+          </div>
+          <div id="notifications-list" class="notif-stack"></div>
+        </div>
+      </section>
+
+      <!-- 4. GÖRÜNÜM: HESAP & AYARLAR -->
+      <section id="view-account" class="view-section hidden">
+        <form id="account-form" class="panel form-panel">
+          <div class="panel-header">
+            <h2>Hesap Bilgileri ve Sınıf Tercihleri</h2>
+            <span class="hint-text">Öğrenciler kendi bölüm ve sınıfını; akademisyenler ise tüm ders ve sınıfları yönetir</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="acc-name">Ad Soyad</label>
+              <input type="text" id="acc-name" required />
+            </div>
+            <div class="field">
+              <label for="acc-role">Hesap Rolü</label>
+              <select id="acc-role">
+                <option value="student">Öğrenci</option>
+                <option value="instructor">Akademisyen / Hoca</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="acc-code-wrapper" class="field hidden">
+            <label for="acc-code">Akademisyen Doğrulama Kodu (Demo Kodu: HOCA2026)</label>
+            <input type="text" id="acc-code" placeholder="Doğrulama kodunu girin" />
+          </div>
+
+          <!-- Öğrenci Alanları: Sadece Kendi Bölümü ve Sınıfı -->
+          <div id="acc-student-fields" class="grid-2">
+            <div class="field">
+              <label for="acc-dept">Bölümün</label>
+              <select id="acc-dept">
+                <option value="Sosyal Hizmet">Sosyal Hizmet</option>
+                <option value="Psikoloji">Psikoloji</option>
+                <option value="Sosyoloji">Sosyoloji</option>
+                <option value="Bilgisayar Mühendisliği">Bilgisayar Mühendisliği</option>
+                <option value="Çocuk Gelişimi">Çocuk Gelişimi</option>
+                <option value="Rehberlik ve Psikolojik Danışmanlık">Rehberlik ve Psikolojik Danışmanlık</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="acc-year">Bölüme Başlangıç Yılın (Her Eylül otomatik güncellenir)</label>
+              <select id="acc-year">
+                <option value="2026">2026 Girişli</option>
+                <option value="2025">2025 Girişli</option>
+                <option value="2024">2024 Girişli</option>
+                <option value="2023">2023 Girişli</option>
+              </select>
+              <small id="acc-grade-preview" class="field-note">Hesaplanan Sınıf: 2. Sınıf</small>
+            </div>
+          </div>
+
+          <!-- Akademisyen Alanları: Bölüm, Sınıf ve Genel / Hepsi -->
+          <div id="acc-instructor-fields" class="field hidden">
+            <label>Ders Verilen Bölüm ve Sınıflar (Genel / Hepsi veya belirli sınıfları seçin)</label>
+            <div id="acc-classes-selector" class="chip-selector"></div>
+            <div class="inline-add">
+              <input type="text" id="acc-new-dept" placeholder="Yeni bölüm adı (Örn: Psikoloji)" />
+              <select id="acc-new-grade">
+                <option value="1. Sınıf">1. Sınıf</option>
+                <option value="2. Sınıf">2. Sınıf</option>
+                <option value="3. Sınıf">3. Sınıf</option>
+                <option value="4. Sınıf">4. Sınıf</option>
+                <option value="Tüm Sınıflar">Tüm Sınıflar</option>
+              </select>
+              <button type="button" id="btn-acc-add-class" class="btn btn-secondary btn-sm">Ekle</button>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <span></span>
+            <button type="submit" class="btn btn-primary">Ayarları Kaydet</button>
+          </div>
+        </form>
       </section>
     </main>
   </div>
 
-  <!-- Profil & Bölüm Kayıt Modalı -->
-  <div id="profile-modal" class="modal hidden">
+  <!-- İlk Giriş Kurulum Modalı -->
+  <div id="onboarding-modal" class="modal hidden">
     <div class="modal-card">
-      <h2>Profil & Sınıf Bilgilerin</h2>
-      <p class="muted">Sınıfın her Eylül ayında başlangıç yılına göre otomatik bir üst sınıfa güncellenir.</p>
-      <form id="profile-form">
-        <label>Ad Soyad</label>
-        <input type="text" id="prof-name" required />
+      <h2>Sınıfsal Hesabını Oluştur</h2>
+      <p class="modal-desc">Devam etmek için rolünü ve bölüm/sınıf bilgilerini seç.</p>
+      <form id="onboarding-form">
+        <div class="grid-2">
+          <div class="field">
+            <label for="ob-name">Ad Soyad</label>
+            <input type="text" id="ob-name" required />
+          </div>
+          <div class="field">
+            <label for="ob-role">Rol</label>
+            <select id="ob-role">
+              <option value="student">Öğrenci</option>
+              <option value="instructor">Akademisyen / Hoca</option>
+            </select>
+          </div>
+        </div>
 
-        <label>Bölüm</label>
-        <select id="prof-dept" required>
-          <option value="Sosyal Hizmet">Sosyal Hizmet</option>
-          <option value="Psikoloji">Psikoloji</option>
-          <option value="Sosyoloji">Sosyoloji</option>
-          <option value="Bilgisayar Mühendisliği">Bilgisayar Mühendisliği</option>
-          <option value="Diğer">Diğer</option>
-        </select>
+        <div id="ob-code-wrapper" class="field hidden">
+          <label for="ob-code">Akademisyen Doğrulama Kodu (Demo: HOCA2026)</label>
+          <input type="text" id="ob-code" placeholder="Doğrulama kodunu girin" />
+        </div>
 
-        <label>Bölüme Başlangıç Yılın</label>
-        <select id="prof-year" required>
-          <option value="2026">2026 Girişli</option>
-          <option value="2025" selected>2025 Girişli</option>
-          <option value="2024">2024 Girişli</option>
-          <option value="2023">2023 Girişli</option>
-        </select>
-        <div id="prof-grade-preview" class="grade-preview">Hesaplanan Sınıf: 2. Sınıf</div>
+        <!-- Öğrenci İlk Kurulum -->
+        <div id="ob-student-fields" class="grid-2">
+          <div class="field">
+            <label for="ob-dept">Bölümün</label>
+            <select id="ob-dept">
+              <option value="Sosyal Hizmet">Sosyal Hizmet</option>
+              <option value="Psikoloji">Psikoloji</option>
+              <option value="Sosyoloji">Sosyoloji</option>
+              <option value="Bilgisayar Mühendisliği">Bilgisayar Mühendisliği</option>
+              <option value="Çocuk Gelişimi">Çocuk Gelişimi</option>
+              <option value="Rehberlik ve Psikolojik Danışmanlık">Rehberlik ve Psikolojik Danışmanlık</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ob-year">Başlangıç Yılın</label>
+            <select id="ob-year">
+              <option value="2026">2026 Girişli</option>
+              <option value="2025" selected>2025 Girişli</option>
+              <option value="2024">2024 Girişli</option>
+              <option value="2023">2023 Girişli</option>
+            </select>
+            <small id="ob-grade-preview" class="field-note">Hesaplanan Sınıf: 2. Sınıf</small>
+          </div>
+        </div>
 
-        <label>Rol</label>
-        <select id="prof-role">
-          <option value="student">Öğrenci</option>
-          <option value="instructor">Akademisyen / Hoca</option>
-        </select>
-
-        <div id="prof-code-wrapper" class="hidden">
-          <label>Hoca Doğrulama Kodu (Demo için: HOCA2026)</label>
-          <input type="text" id="prof-code" placeholder="Doğrulama kodunu girin" />
+        <!-- Akademisyen İlk Kurulum -->
+        <div id="ob-instructor-fields" class="field hidden">
+          <label>Hedef Bölüm ve Sınıflar (Genel / Hepsi veya istediğiniz sınıfları seçin)</label>
+          <div id="ob-classes-selector" class="chip-selector"></div>
         </div>
 
         <div class="modal-actions">
-          <button type="button" id="btn-close-profile" class="btn-ghost">İptal</button>
-          <button type="submit" class="btn-primary">Bilgileri Kaydet</button>
+          <button type="submit" class="btn btn-primary btn-block">Sınıfsal'a Başla</button>
         </div>
       </form>
     </div>
@@ -169,20 +389,50 @@
   <!-- Puanlama Modalı -->
   <div id="rating-modal" class="modal hidden">
     <div class="modal-card">
-      <h2 id="rate-site-name">Siteyi Puanla</h2>
+      <h2 id="rate-site-name">Projeyi Değerlendir</h2>
+      <p class="modal-desc">Tasarım ve işlevsellik kriterlerine göre 1 ile 5 arasında puan ver.</p>
       <form id="rating-form">
         <input type="hidden" id="rate-site-id" />
-        <label>Tasarım & Arayüz: <strong id="rate-design-val">5</strong> / 5</label>
-        <input type="range" id="rate-design" min="1" max="5" value="5" />
-
-        <label>İşlevsellik & Fikir: <strong id="rate-func-val">5</strong> / 5</label>
-        <input type="range" id="rate-func" min="1" max="5" value="5" />
-
+        <div class="field">
+          <label>Tasarım ve Kullanıcı Deneyimi: <strong id="rate-design-val">5</strong> / 5</label>
+          <input type="range" id="rate-design" min="1" max="5" value="5" />
+        </div>
+        <div class="field">
+          <label>İşlevsellik ve Fikir: <strong id="rate-func-val">5</strong> / 5</label>
+          <input type="range" id="rate-func" min="1" max="5" value="5" />
+        </div>
         <div class="modal-actions">
-          <button type="button" id="btn-close-rating" class="btn-ghost">Vazgeç</button>
-          <button type="submit" class="btn-primary">Puanı Gönder</button>
+          <button type="button" id="btn-close-rating" class="btn btn-ghost">Vazgeç</button>
+          <button type="submit" class="btn btn-primary">Puanı Kaydet</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- QR Kod Modalı -->
+  <div id="qr-modal" class="modal hidden">
+    <div class="modal-card qr-modal-card">
+      <h2 id="qr-title">Hızlı Erişim QR Kodu</h2>
+      <p id="qr-subtitle" class="modal-desc">Telefon kamerasıyla okutarak belgeye veya bağlantıya anında ulaşabilirsin.</p>
+      <div id="qr-canvas" class="qr-box"></div>
+      <div id="qr-url-display" class="qr-url"></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-close-qr" class="btn btn-primary btn-block">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR ile Açılan Paylaşım Önizleme Modalı -->
+  <div id="preview-modal" class="modal hidden">
+    <div class="modal-card">
+      <div id="preview-badges" class="card-badges"></div>
+      <h2 id="preview-title" style="margin-top:8px;">Paylaşım Detayı</h2>
+      <p id="preview-content" class="modal-desc"></p>
+      <img id="preview-image" class="item-image hidden" alt="Paylaşılan görsel" />
+      <div id="preview-actions" class="preview-btns"></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-close-preview" class="btn btn-ghost btn-block">Kapat</button>
+      </div>
     </div>
   </div>
 
